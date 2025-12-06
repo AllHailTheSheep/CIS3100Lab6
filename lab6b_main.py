@@ -38,25 +38,30 @@ def main():
     # Serving cell has frequency ID 0 (at u=0, v=0).
     # We need to find other cells with ID 0.
     
+    interferers = []  # collect (distance, I_k, u, v, bs_x, bs_y)
     for u in range(-5, 6):
         for v in range(-5, 6):
             # Skip the serving cell itself
             if u == 0 and v == 0:
                 continue
-            
-            # TODO: Check if this cell has the same Frequency ID as serving cell
-            # fid = cellular_grid.get_frequency_id(...)
-            # if fid == ...:
+
+            fid = cellular_grid.get_frequency_id(u, v, CLUSTER_I, CLUSTER_J)
+            if fid == 0:
                 # This is an interferer!
-                
-                # TODO: Get its (x, y) coordinates
-                
-                # TODO: Calculate distance from this BS to the MS (at ms_x, ms_y)
-                
-                # TODO: Calculate interference power (I_k)
-                
-                # TODO: Append to i_watts_list and print debug info
-                pass
+                bs_x, bs_y = cellular_grid.get_xy_for_cell(u, v, R_CELL)
+
+                d_k = cellular_grid.get_distance(bs_x, bs_y, ms_x, ms_y)
+
+                i_k = cellular_grid.calculate_power_watts(d_k, GAMMA)
+
+                interferers.append((d_k, i_k, u, v, bs_x, bs_y))
+    
+    # select 6 nearest interferers
+    interferers.sort(key=lambda x: x[0])
+    first_tier = interferers[:6]
+    for d_k, i_k, u, v, bs_x, bs_y in first_tier:
+        i_watts_list.append(i_k)
+        print(f"Interferer at (u={u}, v={v}) -> BS({bs_x:.2f}, {bs_y:.2f}), d={d_k:.2f} km, I_k={i_k:.2e} W")
 
     # 4. Calculate and Print Final C/I
     if len(i_watts_list) > 0:
